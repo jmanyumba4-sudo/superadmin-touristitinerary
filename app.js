@@ -1,10 +1,10 @@
 (function () {
-  var STORAGE_KEY = 'superadmin_api_base';
   var TOKEN_KEY = 'superadmin_auth_token';
   var DEFAULT_GAS_URL =
     'https://script.google.com/macros/s/AKfycbzJCw9wurGbCCfGNAkIXwDoPGTuFBEzHzPwct2_ATOrx7NsCtxusu0xYE13RPwyNofwsA/exec';
 
-  var apiBase = localStorage.getItem(STORAGE_KEY) || DEFAULT_GAS_URL;
+  var isLocalQuery = new URLSearchParams(window.location.search).get('local') === '1';
+  var apiBase = isLocalQuery ? 'http://127.0.0.1:8787' : DEFAULT_GAS_URL;
   var authToken = sessionStorage.getItem(TOKEN_KEY) || '';
   var csrfToken = '';
   var allCompanies = [];
@@ -17,7 +17,6 @@
 
   var loginView = document.getElementById('loginView');
   var consoleView = document.getElementById('consoleView');
-  var apiBaseInput = document.getElementById('apiBaseInput');
   var setupFields = document.getElementById('setupFields');
   var fullNameInput = document.getElementById('fullNameInput');
   var phoneInput = document.getElementById('phoneInput');
@@ -38,8 +37,6 @@
   var detailModal = document.getElementById('detailModal');
   var modalTitle = document.getElementById('modalTitle');
   var modalBody = document.getElementById('modalBody');
-
-  if (apiBaseInput) apiBaseInput.value = apiBase;
 
   if (togglePwBtn && passwordInput) {
     togglePwBtn.addEventListener('click', function () {
@@ -543,19 +540,9 @@
     URL.revokeObjectURL(url);
   });
 
-  if (apiBaseInput) {
-    apiBaseInput.addEventListener('change', function () {
-      apiBase = (apiBaseInput.value || DEFAULT_GAS_URL).trim().replace(/\/+$/, '');
-      localStorage.setItem(STORAGE_KEY, apiBase);
-      checkSetupStatus();
-    });
-  }
-
   loginForm.addEventListener('submit', async function (e) {
     e.preventDefault();
     loginError.classList.add('hidden');
-    apiBase = (apiBaseInput.value || DEFAULT_GAS_URL).trim().replace(/\/+$/, '');
-    localStorage.setItem(STORAGE_KEY, apiBase);
 
     try {
       var res;
