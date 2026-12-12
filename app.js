@@ -167,7 +167,12 @@
 
   async function checkSetupStatus() {
     try {
-      var st = await api('/api/auth/setup-status');
+      var st;
+      try {
+        st = await api('/api/auth/superadmin-setup-status');
+      } catch (inner) {
+        st = await api('/api/auth/setup-status');
+      }
       needsSetupMode = Boolean(st && st.needsSetup);
     } catch (e) {
       needsSetupMode = false;
