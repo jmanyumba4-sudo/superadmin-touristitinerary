@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Super Admin Console | Super Travel Agency</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="toastBox" class="toast-box" aria-live="polite"></div>
+
+    <!-- Login View -->
+    <section id="loginView" class="login-shell">
+      <div class="login-card">
+        <div class="login-brand">
+          <div class="brand-badge">SA</div>
+          <div>
+            <h1>Super Admin Console</h1>
+            <p>Super Travel Agency &middot; Founder: Tafazzul Aman</p>
+          </div>
+        </div>
+        <p class="login-sub">
+          Isolated platform administration portal. Approve agencies, view <strong>live active users</strong>, and monitor <strong>real-time CRM activity</strong> (without storing client PDFs).
+        </p>
+
+        <form id="loginForm" class="form-stack">
+          <div>
+            <label for="apiBaseInput">Backend API URL (Google Apps Script or Worker)</label>
+            <input
+              id="apiBaseInput"
+              type="url"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              required
+            />
+          </div>
+          <div id="setupFields" class="hidden">
+            <label for="fullNameInput">First-Time Setup: Full Name *</label>
+            <input id="fullNameInput" type="text" placeholder="Tafazzul Aman" />
+            <label for="phoneInput" style="margin-top: 10px;">Mobile Number (Optional)</label>
+            <input id="phoneInput" type="tel" placeholder="+91 98XXXXXXXX" />
+          </div>
+          <div>
+            <label for="emailInput">Super Admin Email *</label>
+            <input id="emailInput" type="email" required placeholder="admin@supertravelagency.in" />
+          </div>
+          <div>
+            <label for="passwordInput">Password *</label>
+            <div class="pw-wrap">
+              <input id="passwordInput" type="password" required placeholder="Enter Super Admin password" />
+              <button type="button" id="togglePwBtn" class="pw-toggle" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <p id="loginError" class="error-box hidden"></p>
+          <button type="submit" id="loginBtn" class="btn btn-primary full-width">
+            Sign In to Super Admin Console
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Main Console View -->
+    <div id="consoleView" class="console-shell hidden">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-brand">
+            <div class="brand-badge">SA</div>
+            <div>
+              <h2>Super Admin Console</h2>
+              <p id="adminMeta" class="muted-xs">Platform Admin</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <label class="auto-refresh-toggle">
+              <input type="checkbox" id="autoRefreshChk" checked />
+              <span>Live Auto-Refresh (15s)</span>
+            </label>
+            <button type="button" id="refreshBtn" class="btn btn-outline">Refresh Now</button>
+            <button type="button" id="exportCsvBtn" class="btn btn-success">Export Excel (.csv)</button>
+            <button type="button" id="logoutBtn" class="btn btn-dark">Sign Out</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container main-pad">
+        <!-- Summary KPIs -->
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <span>Total Agencies</span>
+            <strong id="kpiTotal">0</strong>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <span>Pending Approval</span>
+            <strong id="kpiPending">0</strong>
+          </div>
+          <div class="kpi-card kpi-green">
+            <span>Approved &amp; Active</span>
+            <strong id="kpiApproved">0</strong>
+          </div>
+          <div class="kpi-card kpi-teal">
+            <span>Drive Attached</span>
+            <strong id="kpiDrive">0</strong>
+          </div>
+          <div class="kpi-card kpi-sky">
+            <span>Active Sessions Now</span>
+            <strong id="kpiOnline">0</strong>
+          </div>
+        </section>
+
+        <!-- Primary Navigation Tabs -->
+        <section class="view-tabs" id="mainViewTabs">
+          <button type="button" class="view-tab active" data-view="companies">Registered Agencies</button>
+          <button type="button" class="view-tab" data-view="activeUsers">Active Users &amp; Online Status</button>
+          <button type="button" class="view-tab" data-view="activityLogs">Live User Activity Feed</button>
+        </section>
+
+        <!-- VIEW 1: Registered Companies -->
+        <div id="panelCompanies" class="panel-group">
+          <section class="toolbar-card">
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Search agency name, owner, email, phone, or city..."
+              class="search-field"
+            />
+            <div id="filterTabs" class="filter-pills">
+              <button type="button" class="pill active" data-status="all">All</button>
+              <button type="button" class="pill" data-status="pending">Pending</button>
+              <button type="button" class="pill" data-status="approved">Approved</button>
+              <button type="button" class="pill" data-status="rejected">Rejected</button>
+            </div>
+          </section>
+
+          <section class="table-card">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company &amp; Owner</th>
+                    <th>Contact</th>
+                    <th>Verification</th>
+                    <th>Google Drive Link</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="companiesBody">
+                  <tr>
+                    <td colspan="6" class="empty-cell">Loading registered companies...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- VIEW 2: Active Users & Online Status -->
+        <div id="panelActiveUsers" class="panel-group hidden">
+          <section class="toolbar-card">
+            <input
+              id="userSearchInput"
+              type="search"
+              placeholder="Search active user name, email, or agency..."
+              class="search-field"
+            />
+          </section>
+          <section class="table-card">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>User &amp; Role</th>
+                    <th>Agency</th>
+                    <th>Online Status</th>
+                    <th>Session Started</th>
+                    <th>Last Login</th>
+                  </tr>
+                </thead>
+                <tbody id="activeUsersBody">
+                  <tr>
+                    <td colspan="5" class="empty-cell">Loading active users...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- VIEW 3: Live User Activity Feed -->
+        <div id="panelActivityLogs" class="panel-group hidden">
+          <section class="toolbar-card">
+            <input
+              id="activitySearchInput"
+              type="search"
+              placeholder="Search action, agency name, user email, or details..."
+              class="search-field"
+            />
+          </section>
+          <section class="table-card">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Agency</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="activityBody">
+                  <tr>
+                    <td colspan="5" class="empty-cell">Loading live activity...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="modalTitle">Company Details</h3>
+          <button type="button" id="closeModalBtn" class="close-btn">&times;</button>
+        </div>
+        <div id="modalBody" class="modal-body"></div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
