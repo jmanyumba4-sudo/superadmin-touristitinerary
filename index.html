@@ -98,6 +98,51 @@
           </div>
         </section>
 
+        <!-- Platform Analytics & Visual Charts -->
+        <section class="charts-grid" aria-label="Platform Analytics Charts">
+          <div class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>14-Day Platform Activity &amp; Growth</h3>
+                <p class="muted-xs">Daily CRM events &amp; agency registrations</p>
+              </div>
+              <span id="chartActivityBadge" class="badge badge-action">0 events</span>
+            </div>
+            <div id="chartActivityWrap" class="chart-body"></div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>Agency Approval &amp; Drive Split</h3>
+                <p class="muted-xs">Verification breakdown across listed companies</p>
+              </div>
+              <span id="chartDrivePctBadge" class="badge badge-online">0% Drive</span>
+            </div>
+            <div id="chartDonutWrap" class="chart-body donut-layout"></div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>Top Live CRM Feature Usage</h3>
+                <p class="muted-xs">Most frequent actions across agencies</p>
+              </div>
+            </div>
+            <div id="chartActionsWrap" class="chart-body"></div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>Top Registered Cities / States</h3>
+                <p class="muted-xs">Geographic spread of listed travel agencies</p>
+              </div>
+            </div>
+            <div id="chartCitiesWrap" class="chart-body"></div>
+          </div>
+        </section>
+
         <!-- Primary Navigation Tabs -->
         <section class="view-tabs" id="mainViewTabs">
           <button type="button" class="view-tab active" data-view="companies">Registered Agencies</button>

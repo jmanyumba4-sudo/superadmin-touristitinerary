@@ -236,6 +236,7 @@
       document.getElementById('kpiApproved').textContent = s.approvedCompanies ?? 0;
       document.getElementById('kpiDrive').textContent = s.driveLinkedCompanies ?? 0;
       document.getElementById('kpiOnline').textContent = s.activeSessionsCount ?? 0;
+      renderAnalyticsCharts(s);
       renderTable();
       renderActiveUsers();
       renderActivityLogs();
@@ -246,6 +247,162 @@
         toast(err.message, true);
       }
     }
+  }
+
+  function renderAnalyticsCharts(summary) {
+    var actWrap = document.getElementById('chartActivityWrap');
+    var donutWrap = document.getElementById('chartDonutWrap');
+    var actionsWrap = document.getElementById('chartActionsWrap');
+    var citiesWrap = document.getElementById('chartCitiesWrap');
+    var actBadge = document.getElementById('chartActivityBadge');
+    var driveBadge = document.getElementById('chartDrivePctBadge');
+    if (!actWrap || !donutWrap || !actionsWrap || !citiesWrap) return;
+
+    // 1. 14-Day Activity + Agency Signup SVG Bar & Trend Graph
+    var days = [];
+    for (var d = 13; d >= 0; d--) {
+      var dt = new Date(Date.now() - d * 86400000);
+      var key = dt.toISOString().slice(0, 10);
+      days.push({
+        key: key,
+        label: key.slice(5),
+        events: 0,
+        signups: 0,
+      });
+    }
+    activityLogsList.forEach(function (l) {
+      var k = String(l.created_at || '').slice(0, 10);
+      var item = days.find(function (x) { return x.key === k; });
+      if (item) item.events += 1;
+    });
+    allCompanies.forEach(function (c) {
+      var k = String(c.created_at || '').slice(0, 10);
+      var item = days.find(function (x) { return x.key === k; });
+      if (item) item.signups += 1;
+    });
+    var totalEv14 = days.reduce(function (sum, x) { return sum + x.events; }, 0);
+    if (actBadge) actBadge.textContent = totalEv14 + ' events (14d)';
+
+    var maxEv = Math.max.apply(null, [1].concat(days.map(function (x) { return x.events + x.signups; })));
+    var svgW = 320;
+    var svgH = 128;
+    var padX = 8;
+    var colW = (svgW - padX * 2) / days.length;
+    var barsHtml = days.map(function (item, idx) {
+      var val = item.events + item.signups;
+      var barH = Math.max(4, Math.round((val / maxEv) * 90));
+      var x = Math.round(padX + idx * colW + 3);
+      var y = 104 - barH;
+      var w = Math.max(8, Math.round(colW - 6));
+      var fill = val > 0 ? '#0f766e' : '#e2e8f0';
+      return (
+        '<g><title>' + esc(item.key) + ': ' + item.events + ' events, ' + item.signups + ' new agencies</title>' +
+        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + barH + '" rx="3" fill="' + fill + '"></rect>' +
+        (idx % 3 === 0 ? '<text x="' + (x + w / 2) + '" y="120" font-size="8" text-anchor="middle" fill="#64748b">' + esc(item.label) + '</text>' : '') +
+        '</g>'
+      );
+    }).join('');
+    var linePts = days.map(function (item, idx) {
+      var val = item.events + item.signups;
+      var barH = Math.round((val / maxEv) * 90);
+      var cx = Math.round(padX + idx * colW + colW / 2);
+      var cy = Math.max(8, 104 - barH);
+      return cx + ',' + cy;
+    }).join(' ');
+
+    actWrap.innerHTML =
+      '<svg viewBox="0 0 ' + svgW + ' ' + svgH + '" style="width:100%;height:145px;display:block;">' +
+      '<line x1="6" y1="104" x2="' + (svgW - 6) + '" y2="104" stroke="#e2e8f0" stroke-width="1"></line>' +
+      barsHtml +
+      '<polyline fill="none" stroke="#14b8a6" stroke-width="2" points="' + linePts + '"></polyline>' +
+      '</svg>';
+
+    // 2. Agency Status Donut Chart
+    var total = Math.max(1, allCompanies.length);
+    var approved = Number(summary.approvedCompanies || 0);
+    var pending = Number(summary.pendingApprovals || 0);
+    var rejected = Number(summary.rejectedCompanies || 0);
+    var driveCount = Number(summary.driveLinkedCompanies || 0);
+    var drivePct = allCompanies.length ? Math.round((driveCount / allCompanies.length) * 100) : 0;
+    if (driveBadge) driveBadge.textContent = drivePct + '% Drive';
+
+    var r = 42;
+    var circ = 2 * Math.PI * r;
+    var segs = [
+      { label: 'Approved', count: approved, color: '#059669' },
+      { label: 'Pending', count: pending, color: '#d97706' },
+      { label: 'Rejected', count: rejected, color: '#e11d48' },
+    ];
+    var offset = 0;
+    var ringsHtml = segs.map(function (seg) {
+      var len = (seg.count / total) * circ;
+      var el =
+        '<circle cx="55" cy="55" r="' + r + '" fill="transparent" stroke="' + seg.color +
+        '" stroke-width="14" stroke-dasharray="' + len.toFixed(2) + ' ' + circ.toFixed(2) +
+        '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 55 55)"></circle>';
+      offset += len;
+      return el;
+    }).join('');
+
+    donutWrap.innerHTML =
+      '<svg viewBox="0 0 110 110" style="width:118px;height:118px;flex-shrink:0;">' +
+      '<circle cx="55" cy="55" r="' + r + '" fill="transparent" stroke="#f1f5f9" stroke-width="14"></circle>' +
+      ringsHtml +
+      '<text x="55" y="52" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">' + allCompanies.length + '</text>' +
+      '<text x="55" y="65" text-anchor="middle" font-size="8.5" font-weight="600" fill="#64748b">Agencies</text>' +
+      '</svg>' +
+      '<div class="legend-list">' +
+      segs.map(function (s) {
+        return (
+          '<div class="legend-row"><span><span class="legend-dot" style="background:' + s.color + '"></span>' +
+          s.label + '</span><strong>' + s.count + '</strong></div>'
+        );
+      }).join('') +
+      '<div class="legend-row" style="border-top:1px solid #f1f5f9;padding-top:5px;"><span><span class="legend-dot" style="background:#0f766e"></span>Drive Linked</span><strong>' +
+      driveCount + ' (' + drivePct + '%)</strong></div></div>';
+
+    // 3. Top Live CRM Feature Usage
+    var actionCounts = {};
+    activityLogsList.forEach(function (l) {
+      var k = String(l.action || 'ACTIVITY').replace(/_/g, ' ');
+      actionCounts[k] = (actionCounts[k] || 0) + 1;
+    });
+    var topActions = Object.keys(actionCounts)
+      .map(function (k) { return { name: k, count: actionCounts[k] }; })
+      .sort(function (a, b) { return b.count - a.count; })
+      .slice(0, 5);
+    var maxAct = Math.max.apply(null, [1].concat(topActions.map(function (a) { return a.count; })));
+    actionsWrap.innerHTML = topActions.length
+      ? '<div class="bar-list">' + topActions.map(function (a) {
+          var w = Math.max(8, Math.round((a.count / maxAct) * 100));
+          return (
+            '<div><div class="bar-item-head"><span>' + esc(a.name) + '</span><span>' + a.count +
+            '</span></div><div class="bar-track"><div class="bar-fill" style="width:' + w + '%"></div></div></div>'
+          );
+        }).join('') + '</div>'
+      : '<p class="muted-xs">Live CRM feature bars appear here as agencies generate quotes &amp; send WhatsApp.</p>';
+
+    // 4. Top Cities / States Breakdown
+    var cityCounts = {};
+    allCompanies.forEach(function (c) {
+      var raw = String(c.city_state || 'India').trim();
+      var label = raw || 'India';
+      cityCounts[label] = (cityCounts[label] || 0) + 1;
+    });
+    var topCities = Object.keys(cityCounts)
+      .map(function (k) { return { name: k, count: cityCounts[k] }; })
+      .sort(function (a, b) { return b.count - a.count; })
+      .slice(0, 5);
+    var maxCity = Math.max.apply(null, [1].concat(topCities.map(function (c) { return c.count; })));
+    citiesWrap.innerHTML = topCities.length
+      ? '<div class="bar-list">' + topCities.map(function (c) {
+          var w = Math.max(10, Math.round((c.count / maxCity) * 100));
+          return (
+            '<div><div class="bar-item-head"><span>' + esc(c.name) + '</span><span>' + c.count + ' agency</span></div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + w + '%;background:linear-gradient(90deg,#0284c7,#38bdf8)"></div></div></div>'
+          );
+        }).join('') + '</div>'
+      : '<p class="muted-xs">No agencies listed yet.</p>';
   }
 
   function renderTable() {
